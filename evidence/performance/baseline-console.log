@@ -1,0 +1,13 @@
+Unable to find image 'maven:3.9-eclipse-temurin-21' locally
+3.9-eclipse-temurin-21: Pulling from library/maven
+Digest: sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+Status: Downloaded newer image for maven:3.9-eclipse-temurin-21
+Fixture: 1000 configured slots, 990 reservations, 10 available; separate benchmark storage.
+bcb881b910ef9739d3242e21c25f5671722811d3a1f9ba9a028fbf716637c4da
+Workload: GET /api/availability; 1000 slots, 990 booked, 10 available; 500 warmups; 5 rounds x 2000 requests; concurrency 4.
+baseline,1,2000,4,0,1147.093,1.116875,3.983709
+baseline,2,2000,4,0,1727.733,0.752458,2.530750
+baseline,3,2000,4,0,1977.691,0.654375,2.130125
+baseline,4,2000,4,0,2235.151,0.568458,1.756541
+baseline,5,2000,4,0,2891.269,0.473625,1.228000
+BENCHMARK PASSED: 10000 measured responses correct; latency samples and round summaries saved.

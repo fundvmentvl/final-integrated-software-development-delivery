@@ -1,0 +1,25 @@
+FINAL PROJECT RECORDING
+
+1  Open documentation/architecture.png and introduce the application.
+
+2  Demonstrate the running application:
+   bash scripts/verify-waitlist.sh
+
+3  Show source in your editor:
+   src/main/java/concurrent_reservation_service/service/ReservationService.java
+   src/test/java/concurrent_reservation_service/service/WaitlistServiceTest.java
+
+4  Explain the optimization and compare saved measurements:
+   bash scripts/compare-performance.sh
+
+5  Run the automated build and deployment:
+   bash scripts/workflow.sh
+
+   While building, show updates/queue-summary-v3.1.patch.
+   Return here to show WORKFLOW PASSED.
+
+6  Show the retained, actual build-failure evidence:
+   tail -n 18 evidence/logs/build-failure-check.log
+
+Keep .env closed. Current source is already 3.1; do not apply the update again.
+Use Command + K to clear Terminal between sections.

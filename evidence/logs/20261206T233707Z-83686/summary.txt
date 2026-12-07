@@ -1,0 +1,6 @@
+run=20261206T233707Z-83686
+release=3.1.0
+source=8201ca7eed2ce00b
+image=cen4025-final:run-20261206T233707Z-83686
+image_id=sha256:7d69e224ed9a2e117ae1f7f5da52d14fa394d7e52f66815df99ff33b9de2a2bd
+url=http://localhost:8083

@@ -1,0 +1,43 @@
+--- baseline/ReservationService.java
++++ improved/ReservationService.java
+@@ -14,6 +14,7 @@
+     private final Map<String, Reservation> reservations = new HashMap<>();
+     private final List<WaitlistEntry> waitlist = new ArrayList<>();
+     private final Object bookingLock = new Object();
++    private List<AppointmentSlot> availableView = List.of();
+     private final AsyncAuditService auditService;
+     private final ReservationStore store;
+     private final PromotionNotificationService notifications;
+@@ -51,6 +52,7 @@
+                 throw new IllegalStateException("Invalid persisted waitlist");
+             waitlist.add(entry);
+         }
++        availableView = calculateAvailable(reservations);
+     }
+     private void requireSlot(String id) {
+         if (id == null || !slots.containsKey(id)) throw new IllegalArgumentException("Appointment slot does not exist");
+@@ -62,16 +64,19 @@
+     }
+     // Persist the entire proposed state before publishing it to readers.
+     private void commit(Map<String, Reservation> proposed, List<WaitlistEntry> queue) {
++        List<AppointmentSlot> proposedView = calculateAvailable(proposed);
+         store.saveState(new ReservationState(new ArrayList<>(proposed.values()), queue));
+         reservations.clear(); reservations.putAll(proposed);
+         waitlist.clear(); waitlist.addAll(queue);
++        availableView = proposedView;
++    }
++    private List<AppointmentSlot> calculateAvailable(Map<String, Reservation> state) {
++        Set<String> occupied = state.values().stream().map(Reservation::appointmentSlotId).collect(Collectors.toSet());
++        return slots.values().stream().filter(slot -> !occupied.contains(slot.id()))
++                .sorted(Comparator.comparing(AppointmentSlot::date).thenComparing(AppointmentSlot::startTime)).toList();
+     }
+     public List<AppointmentSlot> getAvailableSlots() {
+-        synchronized (bookingLock) {
+-            Set<String> occupied = reservations.values().stream().map(Reservation::appointmentSlotId).collect(Collectors.toSet());
+-            return slots.values().stream().filter(slot -> !occupied.contains(slot.id()))
+-                    .sorted(Comparator.comparing(AppointmentSlot::date).thenComparing(AppointmentSlot::startTime)).toList();
+-        }
++        synchronized (bookingLock) { return availableView; }
+     }
+     public Reservation bookAppointment(String slotId, String customerName) {
+         validateName(customerName); requireSlot(slotId);

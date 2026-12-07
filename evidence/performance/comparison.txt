@@ -1,0 +1,9 @@
+Same fixture and GET /api/availability workload: 1000 slots, 990 booked; concurrency 4; 500 warmups; 5 x 2000 measured requests per phase.
+phase,measured_requests,errors,aggregate_rps,pooled_median_ms,pooled_p95_ms
+baseline,10000,0,1818.534,0.664917,2.429625
+improved,10000,0,2232.825,0.576667,2.279875
+Observed throughput change: +22.78%
+Observed median latency change: -13.27%
+Observed p95 latency change: -6.16%
+Interpretation: local read-heavy workload only. Baseline throughput rose across rounds, suggesting ongoing warmup/environment effects. Five rounds in one JVM are not five independent experiments. Repeat runs would strengthen causal confidence; do not generalize to write-heavy traffic.
+Tradeoff: availability scan/sort moves from every read to each committed mutation; cached immutable list adds memory and requires correct publication after persistence succeeds.

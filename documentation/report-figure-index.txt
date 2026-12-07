@@ -1,0 +1,28 @@
+Figure 1: Application architecture
+  documentation/architecture.png
+Figure 2: Initial waitlist build
+  evidence/screenshots/20261206/01-build-summary.png
+Figure 3: Access control and reservation creation
+  evidence/screenshots/20261206/02-booking-and-access-control.png
+Figure 4: Promotion and notice worker
+  evidence/screenshots/20261206/03-promotion-and-worker.png
+Figure 5: Waitlist verification completed
+  evidence/screenshots/20261206/04-waitlist-verification-passed.png
+Figure 6: Baseline workload
+  evidence/screenshots/20261206/05-performance-baseline.png
+Figure 7: Improved workload
+  evidence/screenshots/20261206/06-performance-improved.png
+Figure 8: Performance comparison
+  evidence/screenshots/20261206/07-performance-comparison.png
+Figure 9: Initial automated artifact
+  evidence/screenshots/20261206/08-initial-build-artifact.png
+Figure 10: Release 3.0 deployment
+  evidence/screenshots/20261206/10-initial-workflow-passed.png
+Figure 11: Queue summary source update
+  evidence/screenshots/20261206/11-source-update-3.1.png
+Figure 12: Updated build and artifact
+  evidence/screenshots/20261206/12-updated-build-42-tests.png
+Figure 13: Release 3.1 deployment
+  evidence/screenshots/20261206/13-updated-workflow-passed.png
+Figure 14: Intentional build failure
+  evidence/screenshots/20261206/14-build-failure-preserved.png

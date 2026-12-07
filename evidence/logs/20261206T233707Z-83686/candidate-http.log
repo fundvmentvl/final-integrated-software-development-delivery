@@ -1,0 +1,128 @@
+Waitlist verification 2026-12-06T23:37:43Z
+GET /api/release => HTTP 200
+{
+  "release": "3.1.0",
+  "application": "reservation-service"
+}
+GET /api/reservations without API key => HTTP 401
+GET /api/appointments => HTTP 200
+[
+  {
+    "id": "SLOT-001",
+    "date": "2026-12-07",
+    "startTime": "09:00:00",
+    "endTime": "09:30:00"
+  },
+  {
+    "id": "SLOT-002",
+    "date": "2026-12-07",
+    "startTime": "09:30:00",
+    "endTime": "10:00:00"
+  },
+  {
+    "id": "SLOT-003",
+    "date": "2026-12-07",
+    "startTime": "10:00:00",
+    "endTime": "10:30:00"
+  },
+  {
+    "id": "SLOT-004",
+    "date": "2026-12-07",
+    "startTime": "10:30:00",
+    "endTime": "11:00:00"
+  }
+]
+POST /api/reservations => HTTP 201
+{
+  "id": "40c4d106-c3ac-4cf4-b3c3-04facfc611b3",
+  "appointmentSlotId": "SLOT-001",
+  "customerName": "Demo Original",
+  "createdAt": "2026-12-06T23:37:43.635035383"
+}
+POST /api/waitlist => HTTP 201
+{
+  "id": "5d2aeaae-02fe-49e8-82cc-462f133e0b41",
+  "appointmentSlotId": "SLOT-001",
+  "customerName": "Demo First",
+  "createdAt": "2026-12-06T23:37:43.697943425"
+}
+POST /api/waitlist => HTTP 201
+{
+  "id": "19fb4693-df09-4cd4-9e63-5d3ea3c942ca",
+  "appointmentSlotId": "SLOT-001",
+  "customerName": "Demo Second",
+  "createdAt": "2026-12-06T23:37:43.725081883"
+}
+GET /api/waitlist/summary?slotId=SLOT-001 => HTTP 200
+{
+  "slotId": "SLOT-001",
+  "queuedCount": 2,
+  "nextWaiterId": "5d2aeaae-02fe-49e8-82cc-462f133e0b41"
+}
+POST /api/waitlist => HTTP 409
+{
+  "error": "Customer is already waiting for this slot"
+}
+DELETE /api/reservations/40c4d106-c3ac-4cf4-b3c3-04facfc611b3 => HTTP 204
+GET /api/reservations => HTTP 200
+[
+  {
+    "id": "1e32e914-d692-45f2-8a29-576d57917b63",
+    "appointmentSlotId": "SLOT-001",
+    "customerName": "Demo First",
+    "createdAt": "2026-12-06T23:37:43.791020633"
+  }
+]
+GET /api/waitlist?slotId=SLOT-001 => HTTP 200
+[
+  {
+    "id": "19fb4693-df09-4cd4-9e63-5d3ea3c942ca",
+    "appointmentSlotId": "SLOT-001",
+    "customerName": "Demo Second",
+    "createdAt": "2026-12-06T23:37:43.725081883"
+  }
+]
+GET /api/waitlist/summary?slotId=SLOT-001 => HTTP 200
+{
+  "slotId": "SLOT-001",
+  "queuedCount": 1,
+  "nextWaiterId": "19fb4693-df09-4cd4-9e63-5d3ea3c942ca"
+}
+Asynchronous promotion processing:
+{
+  "reservationId": "1e32e914-d692-45f2-8a29-576d57917b63",
+  "slotId": "SLOT-001",
+  "type": "SIMULATED_PROMOTION_NOTICE",
+  "thread": "final-async-1",
+  "processedAt": "2026-12-06T23:37:43.794018383"
+}
+DELETE /api/waitlist/19fb4693-df09-4cd4-9e63-5d3ea3c942ca => HTTP 204
+DELETE /api/reservations/1e32e914-d692-45f2-8a29-576d57917b63 => HTTP 204
+GET /api/appointments => HTTP 200
+[
+  {
+    "id": "SLOT-001",
+    "date": "2026-12-07",
+    "startTime": "09:00:00",
+    "endTime": "09:30:00"
+  },
+  {
+    "id": "SLOT-002",
+    "date": "2026-12-07",
+    "startTime": "09:30:00",
+    "endTime": "10:00:00"
+  },
+  {
+    "id": "SLOT-003",
+    "date": "2026-12-07",
+    "startTime": "10:00:00",
+    "endTime": "10:30:00"
+  },
+  {
+    "id": "SLOT-004",
+    "date": "2026-12-07",
+    "startTime": "10:30:00",
+    "endTime": "11:00:00"
+  }
+]
+WAITLIST CHECKS PASSED: FIFO promotion, duplicate rejection, API-key enforcement, notice processing and cleanup.

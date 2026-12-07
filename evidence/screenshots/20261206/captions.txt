@@ -1,0 +1,52 @@
+Supporting capture 01a-test-classes.png. December 6 2026, 1:30:19 PM Eastern.
+Caption: Automated test classes cover the application context, availability controller, asynchronous notification processing, API-key filtering, snapshot persistence, reservations and waitlist behavior. Each displayed class reports zero failures, errors and skipped tests.
+Results and explanation: The displayed per-class counts sum to 36 tests. The screenshot does not display the aggregate summary or BUILD SUCCESS, so it establishes the visible class results only. A separate build-summary capture is needed.
+
+Figure 1. Automated build completes with 36 passing tests.
+01-build-summary.png shows the actual retained Maven summary: 36 tests, zero failures, errors or skipped tests and BUILD SUCCESS. The commands display saved output rather than starting a new build.
+Results and explanation: Compilation, automated verification and packaging completed successfully for the waitlist baseline. Supporting capture 01a-test-classes.png identifies the tested subsystems.
+
+Figure 2. Public availability and protected reservation operations.
+02-booking-and-access-control.png shows release 3.0.0, HTTP 401 for a reservation-list request without an API key, public appointment retrieval, booking creation and the first waitlist entry. The second entry starts at the lower edge of the capture; later captures establish its presence.
+Results and explanation: Availability remains public while private reservation operations require the shared operator credential. These are local-demo access controls, not per-customer authorization.
+
+Figure 3. Cancellation promotes the first waiter and processes a notice asynchronously.
+03-promotion-and-worker.png shows Demo First as the reservation holder, Demo Second still waiting and a SIMULATED_PROMOTION_NOTICE on final-async-1. Subsequent deletion requests clean up the test entries.
+Results and explanation: The returned promoted reservation ID matches the notice ID. The second waiter remains queued, demonstrating ordered promotion. Notices are simulated and stored in memory; no email delivery is claimed.
+
+Figure 4. Integrated waitlist verification completes successfully.
+04-waitlist-verification-passed.png shows the simulated worker notice, cleanup, restored appointment availability and WAITLIST CHECKS PASSED.
+Results and explanation: The completed verifier checked FIFO promotion, duplicate rejection, API-key enforcement and notice processing. The final pass message is corroborated by evidence/logs/waitlist-http-user.log; individual assertions not visible in this capture remain in that actual execution log.
+
+Figure 5. Baseline availability workload completes with zero errors.
+05-performance-baseline.png shows the fixture, GET /api/availability workload, five rounds of 2,000 requests at concurrency four after 500 warmups, and BENCHMARK PASSED. The dataset contains 1,000 slots and 990 bookings. Results are raw round rows in the order phase, round, requests, concurrency, errors, throughput, median milliseconds and p95 milliseconds.
+Results and explanation: All 10,000 measured responses were correct. Throughput increases across rounds from 1,147.093 to 2,891.269 requests/second, indicating continued warmup or environmental effects. Do not attribute differences between early and late rounds to a code change: all five rows are the same baseline implementation. Raw timings, fixture and resource details are retained in evidence/performance/.
+
+Figure 6. Improved availability workload completes with zero errors.
+06-performance-improved.png shows the same fixture and protocol as the baseline: 1,000 slots, 990 bookings, 500 warmups and five rounds of 2,000 requests at concurrency four. All measured responses pass correctness checks.
+Results and explanation: The optimized availability implementation completed 10,000 measured requests correctly. The application resource limits match the baseline (one CPU, 512 MiB). Runtime image identities and raw timings are retained separately for each phase.
+
+Figure 7. Measured local performance comparison and tradeoffs.
+07-performance-comparison.png shows baseline aggregate throughput 1,818.534 requests/second versus improved 2,232.825 (+22.78%). Pooled median latency is 0.664917 versus 0.576667 ms (-13.27%); pooled p95 is 2.429625 versus 2.279875 ms (-6.16%). Each phase has 10,000 measured requests and zero errors.
+Results and explanation: This read-heavy local experiment supports an observed improvement after moving availability scan/sort work to successful mutations. Continued warmup, sequential phase order and a single JVM per phase limit causal confidence. Five rounds are not independent experiments. No write-throughput improvement or universal speedup is claimed. The cache adds memory and recomputation work at mutation time, with correctness tests for publication and invalidation.
+
+Figure 10. Initial automated final-project deployment succeeds.
+10-initial-workflow-passed.png shows WAITLIST CHECKS PASSED, the deployed container and image identities, release 3.0.0 and WORKFLOW PASSED for run 20261206T202746Z-76607.
+Results and explanation: The single-command workflow completed candidate verification, deployed the image at localhost:8083 and verified principal operations. The screenshot establishes final deployment success; the same run's test summary and image construction are to be captured separately as Figures 8 and 9.
+Captured December 6 2026 at 4:17:08 PM Eastern; execution timestamps in the run log are UTC.
+
+Figure 8. Initial automated build passes 41 tests and produces the deployed artifact.
+08-initial-build-artifact.png displays saved run 20261206T202746Z-76607 output with 41 passing tests, BUILD SUCCESS, exported image tag and ARTIFACT image ID.
+Results and explanation: The initial release was automatically tested and packaged. Image sha256:0ce0f8301e2a900d54c59a09579ae1a233b9868acc95fd295229f6d2c30aa725 matches the initial successful deployment in Figure 10. This single screenshot covers both test completion and image construction; Figure 9 is not needed and final report figures will be renumbered sequentially.
+
+Source update capture: 11-source-update-3.1.png.
+Caption: Functional update adds the protected queue-summary endpoint. apply-update.sh updates application.properties, WaitlistController and QueueSummaryTest; app.release is 3.1.0.
+Results and explanation: This changes application functionality, not only the version label. The new GET /api/waitlist/summary reports queuedCount and nextWaiterId before and after promotion. The same workflow command is used to build and deploy the update.
+
+Updated deployment capture: 13-updated-workflow-passed.png.
+Caption: The same automated workflow deploys release 3.1.0 successfully. Run 20261206T212509Z-78518 ends with WAITLIST CHECKS PASSED, the deployed container and image identities, release 3.1.0 and WORKFLOW PASSED.
+Results and explanation: The updated container uses the same localhost:8083 service address but a different image and source fingerprint from the initial release. The command selected at the bottom is not evidence of another execution; the completed run above is the evidence used here.
+
+Updated build capture: 12-updated-build-42-tests.png. Shows saved run 20261206T212509Z-78518 with 42 tests, zero failures/errors/skips, BUILD SUCCESS and the image artifact. The artifact identity matches the updated deployment.
+Failure capture: 14-build-failure-preserved.png. Run 20261206T215455Z-79667 fails at the build stage with exit code 1. FAILURE CHECK PASSED confirms unchanged deployed container/image and release 3.1.0. The invalid source was a deliberate temporary probe, removed afterward. This is not a tested post-deployment rollback.
+Final report figure numbers follow their order in the report and may differ from collection-stage labels above; all original filenames are retained.

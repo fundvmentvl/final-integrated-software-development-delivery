@@ -1,0 +1,9 @@
+Fixture: 1000 configured slots, 990 reservations, 10 available; separate benchmark storage.
+b889817845e2efa42e5c783c667647d4faa8a09cb661555560ff72a2712e4048
+Workload: GET /api/availability; 1000 slots, 990 booked, 10 available; 500 warmups; 5 rounds x 2000 requests; concurrency 4.
+improved,1,2000,4,0,1253.528,1.041292,4.057000
+improved,2,2000,4,0,2077.534,0.660625,1.792000
+improved,3,2000,4,0,2816.456,0.530541,1.492583
+improved,4,2000,4,0,2884.494,0.494792,1.660583
+improved,5,2000,4,0,3868.628,0.423000,0.868083
+BENCHMARK PASSED: 10000 measured responses correct; latency samples and round summaries saved.

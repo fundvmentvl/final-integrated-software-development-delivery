@@ -1,0 +1,10 @@
+FINAL PROJECT SCREENSHOT COLLECTION
+
+First milestone: waitlist and quality baseline, December 6 2026.
+
+1. Display actual build log lines showing 36 tests, zero failures/errors/skips and BUILD SUCCESS. Label it as retained build output, not a new build invocation.
+2. Run scripts/verify-waitlist.sh and capture booking plus two waiters and duplicate rejection.
+3. Capture cancellation promoting Demo First, Demo Second remaining queued, and the simulated promotion notice with final-async worker thread.
+4. Capture final WAITLIST CHECKS PASSED and cleanup. The verifier needs an available slot and cancels its own test data.
+
+Save original screenshots. Captions must reflect only visible results. Do not expose the .env API key. Additional evidence for concurrency tests, persistence/restart, performance baseline/improvement and automated initial/update/failure deployment will follow.

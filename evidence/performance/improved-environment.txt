@@ -1,0 +1,3 @@
+image=sha256:278173b9532fa6a812c7e70cb6261530afd5b2860f068361289bdf005669be99 cpus=1000000000 memory_bytes=536870912
+engine=29.9.2 architecture=aarch64 os=linux cpus=8 memory_bytes=4106539008
+2026-12-06T19:22:30Z

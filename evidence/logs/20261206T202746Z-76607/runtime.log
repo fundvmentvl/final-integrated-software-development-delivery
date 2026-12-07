@@ -1,0 +1,28 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60.0
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.1)
+
+2026-12-06T20:28:18.747Z  INFO 1 --- [final-reservation-service] [           main] .ConcurrentReservationServiceApplication : Starting ConcurrentReservationServiceApplication v0.0.1-SNAPSHOT using Java 21.0.13.1 with PID 1 (/app/application.jar started by app in /app)
+2026-12-06T20:28:18.749Z  INFO 1 --- [final-reservation-service] [           main] .ConcurrentReservationServiceApplication : No active profile set, falling back to 1 default profile: "default"
+2026-12-06T20:28:20.341Z  INFO 1 --- [final-reservation-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)
+2026-12-06T20:28:20.350Z  INFO 1 --- [final-reservation-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-06T20:28:20.350Z  INFO 1 --- [final-reservation-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]
+2026-12-06T20:28:20.441Z  INFO 1 --- [final-reservation-service] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 1595 ms
+2026-12-06T20:28:21.654Z  INFO 1 --- [final-reservation-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'
+2026-12-06T20:28:21.660Z  INFO 1 --- [final-reservation-service] [           main] .ConcurrentReservationServiceApplication : Started ConcurrentReservationServiceApplication in 3.612 seconds (process running for 4.294)
+2026-12-06T20:28:22.628Z  INFO 1 --- [final-reservation-service] [0.0-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-06T20:28:22.629Z  INFO 1 --- [final-reservation-service] [0.0-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-06T20:28:22.630Z  INFO 1 --- [final-reservation-service] [0.0-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+[ASYNC AUDIT] Thread: final-async-1 | Action: BOOKING_CREATED | Details: Reservation ID: f45de8ab-6692-47b8-9ef4-53458a61feab, Slot: SLOT-001
+2026-12-06T20:28:22.906Z  WARN 1 --- [final-reservation-service] [0.0-8080-exec-5] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'GET' is not supported]
+[ASYNC AUDIT] Thread: final-async-2 | Action: BOOKING_CANCELLED | Details: Reservation ID: f45de8ab-6692-47b8-9ef4-53458a61feab
+[ASYNC AUDIT] Thread: final-async-1 | Action: WAITLIST_PROMOTED | Details: Reservation ID: dd4fb407-7db5-49ab-9895-e7603a45760f
+[PROMOTION NOTICE] reservation=dd4fb407-7db5-49ab-9895-e7603a45760f thread=final-async-2
+[ASYNC AUDIT] Thread: final-async-1 | Action: BOOKING_CANCELLED | Details: Reservation ID: dd4fb407-7db5-49ab-9895-e7603a45760f

@@ -1,0 +1,403 @@
+--- assignment-10/src/main/java/concurrent_reservation_service/service/ReservationService.java
++++ final-project/src/main/java/concurrent_reservation_service/service/ReservationService.java
+@@ -1,12 +1,10 @@
+ package concurrent_reservation_service.service;
+ import concurrent_reservation_service.audit.AsyncAuditService;
+-import concurrent_reservation_service.model.AppointmentSlot;
+-import concurrent_reservation_service.model.Reservation;
++import concurrent_reservation_service.model.*;
++import concurrent_reservation_service.notification.PromotionNotificationService;
+ import concurrent_reservation_service.persistence.ReservationStore;
+ import org.springframework.stereotype.Service;
+-import java.time.LocalDate;
+-import java.time.LocalDateTime;
+-import java.time.LocalTime;
++import java.time.*;
+ import java.util.*;
+ import java.util.stream.Collectors;
+ 
+@@ -14,133 +12,126 @@
+ public class ReservationService {
+     private final Map<String, AppointmentSlot> slots = new HashMap<>();
+     private final Map<String, Reservation> reservations = new HashMap<>();
++    private final List<WaitlistEntry> waitlist = new ArrayList<>();
+     private final Object bookingLock = new Object();
+     private final AsyncAuditService auditService;
+-    private final ReservationStore reservationStore;
+-
+-    public ReservationService(
+-            AsyncAuditService auditService,
+-            ReservationStore reservationStore) {
+-        this.auditService = auditService;
+-        this.reservationStore = reservationStore;
++    private final ReservationStore store;
++    private final PromotionNotificationService notifications;
++    public ReservationService(AsyncAuditService auditService, ReservationStore store, PromotionNotificationService notifications) {
++        this.auditService = auditService; this.store = store; this.notifications = notifications;
+         LocalDate date = LocalDate.now().plusDays(1);
+-        addSlot("SLOT-001", date, LocalTime.of(9, 0));
+-        addSlot("SLOT-002", date, LocalTime.of(9, 30));
+-        addSlot("SLOT-003", date, LocalTime.of(10, 0));
+-        addSlot("SLOT-004", date, LocalTime.of(10, 30));
+-        for (Reservation reservation : reservationStore.load()) {
+-            if (reservations.putIfAbsent(
+-                    reservation.id(), reservation) != null) {
+-                throw new IllegalStateException(
+-                        "Duplicate reservation ID in stored data");
+-            }
++        for (int i = 0; i < 4; i++) {
++            String id = "SLOT-%03d".formatted(i + 1);
++            LocalTime start = LocalTime.of(9, 0).plusMinutes(i * 30L);
++            slots.put(id, new AppointmentSlot(id, date, start, start.plusMinutes(30)));
++        }
++        ReservationState state = store.loadState();
++        Set<String> occupied = new HashSet<>();
++        for (Reservation item : state.reservations()) {
++            validateName(item.customerName()); requireSlot(item.appointmentSlotId());
++            if (item.id() == null || item.id().isBlank() || item.createdAt() == null
++                    || reservations.putIfAbsent(item.id(), item) != null || !occupied.add(item.appointmentSlotId()))
++                throw new IllegalStateException("Invalid or duplicate persisted reservation");
++        }
++        Set<String> ids = new HashSet<>();
++        Set<String> customers = new HashSet<>();
++        for (WaitlistEntry entry : state.waitlist()) {
++            requireSlot(entry.appointmentSlotId()); validateName(entry.customerName());
++            String key = entry.appointmentSlotId() + ":" + entry.customerName().trim().toLowerCase(Locale.ROOT);
++            if (entry.id() == null || entry.id().isBlank() || entry.createdAt() == null
++                    || !ids.add(entry.id()) || !customers.add(key) || !occupied.contains(entry.appointmentSlotId()))
++                throw new IllegalStateException("Invalid persisted waitlist");
++            waitlist.add(entry);
+         }
+     }
+-
+-    private void addSlot(
+-            String id,
+-            LocalDate date,
+-            LocalTime start) {
+-        slots.put(id, new AppointmentSlot(
+-                id,
+-                date,
+-                start,
+-                start.plusMinutes(30)
+-        ));
++    private void requireSlot(String id) {
++        if (id == null || !slots.containsKey(id)) throw new IllegalArgumentException("Appointment slot does not exist");
+     }
+-
++    private static void validateName(String name) {
++        if (name == null || name.isBlank()) throw new IllegalArgumentException("Customer name is required");
++        if (name.trim().length() > 80 || name.codePoints().anyMatch(Character::isISOControl))
++            throw new IllegalArgumentException("Customer name must be at most 80 characters without control characters");
++    }
++    // Persist the entire proposed state before publishing it to readers.
++    private void commit(Map<String, Reservation> proposed, List<WaitlistEntry> queue) {
++        store.saveState(new ReservationState(new ArrayList<>(proposed.values()), queue));
++        reservations.clear(); reservations.putAll(proposed);
++        waitlist.clear(); waitlist.addAll(queue);
++    }
+     public List<AppointmentSlot> getAvailableSlots() {
+         synchronized (bookingLock) {
+-            Set<String> reservedSlotIds = reservations.values()
+-                    .stream()
+-                    .map(Reservation::appointmentSlotId)
+-                    .collect(Collectors.toSet());
+-            return slots.values().stream()
+-                    .filter(slot -> !reservedSlotIds.contains(slot.id()))
+-                    .sorted(Comparator.comparing(
+-                            AppointmentSlot::startTime))
+-                    .toList();
++            Set<String> occupied = reservations.values().stream().map(Reservation::appointmentSlotId).collect(Collectors.toSet());
++            return slots.values().stream().filter(slot -> !occupied.contains(slot.id()))
++                    .sorted(Comparator.comparing(AppointmentSlot::startTime)).toList();
+         }
+     }
+-
+-    public Reservation bookAppointment(
+-            String slotId,
+-            String customerName) {
+-        if (slotId == null || slotId.isBlank()) {
+-            throw new IllegalArgumentException(
+-                    "Appointment slot ID is required");
++    public Reservation bookAppointment(String slotId, String customerName) {
++        validateName(customerName); requireSlot(slotId);
++        Reservation result;
++        synchronized (bookingLock) {
++            if (reservations.values().stream().anyMatch(x -> x.appointmentSlotId().equals(slotId)))
++                throw new IllegalStateException("Appointment slot is already reserved");
++            result = new Reservation(UUID.randomUUID().toString(), slotId, customerName.trim(), LocalDateTime.now());
++            Map<String, Reservation> proposed = new HashMap<>(reservations); proposed.put(result.id(), result);
++            commit(proposed, new ArrayList<>(waitlist));
+         }
+-        if (customerName == null || customerName.isBlank()) {
+-            throw new IllegalArgumentException(
+-                    "Customer name is required");
++        auditService.logEvent("BOOKING_CREATED", "Reservation ID: " + result.id() + ", Slot: " + slotId);
++        return result;
++    }
++    public Reservation getReservation(String id) {
++        synchronized (bookingLock) {
++            Reservation result = reservations.get(id);
++            if (result == null) throw new IllegalArgumentException("Reservation not found");
++            return result;
+         }
+-        Reservation reservation;
++    }
++    public WaitlistEntry joinWaitlist(String slotId, String name) {
++        requireSlot(slotId); validateName(name);
+         synchronized (bookingLock) {
+-            if (!slots.containsKey(slotId)) {
+-                throw new IllegalArgumentException(
+-                        "Appointment slot does not exist");
++            if (reservations.values().stream().noneMatch(x -> x.appointmentSlotId().equals(slotId)))
++                throw new IllegalStateException("Book the available slot instead of joining its waitlist");
++            if (waitlist.stream().anyMatch(x -> x.appointmentSlotId().equals(slotId) && x.customerName().equalsIgnoreCase(name.trim())))
++                throw new IllegalStateException("Customer is already waiting for this slot");
++            if (waitlist.size() >= 1000) throw new IllegalStateException("Waitlist capacity reached");
++            var entry = new WaitlistEntry(UUID.randomUUID().toString(), slotId, name.trim(), LocalDateTime.now());
++            var queue = new ArrayList<>(waitlist); queue.add(entry);
++            commit(new HashMap<>(reservations), queue);
++            return entry;
++        }
++    }
++    public List<WaitlistEntry> getWaitlist(String slotId) {
++        requireSlot(slotId);
++        synchronized (bookingLock) { return waitlist.stream().filter(x -> x.appointmentSlotId().equals(slotId)).toList(); }
++    }
++    public void leaveWaitlist(String id) {
++        synchronized (bookingLock) {
++            var queue = new ArrayList<>(waitlist);
++            if (!queue.removeIf(x -> x.id().equals(id))) throw new IllegalArgumentException("Waitlist entry not found");
++            commit(new HashMap<>(reservations), queue);
++        }
++    }
++    public void cancelReservation(String id) {
++        Reservation promoted = null;
++        synchronized (bookingLock) {
++            Reservation removed = reservations.get(id);
++            if (removed == null) throw new IllegalArgumentException("Reservation not found");
++            var proposed = new HashMap<>(reservations); proposed.remove(id);
++            var queue = new ArrayList<>(waitlist);
++            var first = queue.stream().filter(x -> x.appointmentSlotId().equals(removed.appointmentSlotId())).findFirst();
++            if (first.isPresent()) {
++                var entry = first.get(); queue.remove(entry);
++                promoted = new Reservation(UUID.randomUUID().toString(), entry.appointmentSlotId(), entry.customerName(), LocalDateTime.now());
++                proposed.put(promoted.id(), promoted);
+             }
+-            boolean alreadyBooked = reservations.values().stream()
+-                    .anyMatch(existing ->
+-                            existing.appointmentSlotId().equals(slotId));
+-            if (alreadyBooked) {
+-                throw new IllegalStateException(
+-                        "Appointment slot is already reserved");
+-            }
+-            reservation = new Reservation(
+-                    UUID.randomUUID().toString(),
+-                    slotId,
+-                    customerName.trim(),
+-                    LocalDateTime.now()
+-            );
+-            reservations.put(reservation.id(), reservation);
+-            try {
+-                reservationStore.save(
+-                        new ArrayList<>(reservations.values()));
+-            } catch (RuntimeException e) {
+-                reservations.remove(reservation.id());
+-                throw e;
+-            }
++            commit(proposed, queue);
+         }
+-        auditService.logEvent(
+-                "BOOKING_CREATED",
+-                "Reservation ID: " + reservation.id()
+-                        + ", Slot: " + slotId
+-        );
+-        return reservation;
+-    }
+-
+-    public Reservation getReservation(String reservationId) {
+-        Reservation reservation = reservations.get(reservationId);
+-        if (reservation == null) {
+-            throw new IllegalArgumentException(
+-                    "Reservation not found");
++        auditService.logEvent("BOOKING_CANCELLED", "Reservation ID: " + id);
++        if (promoted != null) {
++            auditService.logEvent("WAITLIST_PROMOTED", "Reservation ID: " + promoted.id());
++            notifications.notifyPromotion(promoted);
+         }
+-        return reservation;
+-    }
+-    public void cancelReservation(String reservationId) {
+-        synchronized (bookingLock) {
+-            Reservation removed = reservations.remove(reservationId);
+-            if (removed == null) {
+-                throw new IllegalArgumentException(
+-                        "Reservation not found");
+-            }
+-            try {
+-                reservationStore.save(
+-                        new ArrayList<>(reservations.values()));
+-            } catch (RuntimeException e) {
+-                reservations.put(reservationId, removed);
+-                throw e;
+-            }
+-        }
+-        auditService.logEvent(
+-                "BOOKING_CANCELLED",
+-                "Reservation ID: " + reservationId
+-        );
+     }
+     public List<Reservation> getAllReservations() {
+-        synchronized (bookingLock) {
+-            return new ArrayList<>(reservations.values());
+-        }
++        synchronized (bookingLock) { return new ArrayList<>(reservations.values()); }
+     }
+-}+}
+--- assignment-10/src/main/java/concurrent_reservation_service/persistence/ReservationStore.java
++++ final-project/src/main/java/concurrent_reservation_service/persistence/ReservationStore.java
+@@ -1,7 +1,6 @@
+ package concurrent_reservation_service.persistence;
+-import concurrent_reservation_service.model.Reservation;
+-import java.util.List;
++import concurrent_reservation_service.model.ReservationState;
+ public interface ReservationStore {
+-    List<Reservation> load();
+-    void save(List<Reservation> reservations);
+-}+    ReservationState loadState();
++    void saveState(ReservationState state);
++}
+--- assignment-10/src/main/java/concurrent_reservation_service/model/WaitlistEntry.java
++++ final-project/src/main/java/concurrent_reservation_service/model/WaitlistEntry.java
+@@ -0,0 +1,3 @@
++package concurrent_reservation_service.model;
++import java.time.LocalDateTime;
++public record WaitlistEntry(String id, String appointmentSlotId, String customerName, LocalDateTime createdAt) {}
+--- assignment-10/src/main/java/concurrent_reservation_service/persistence/SnapshotReservationStore.java
++++ final-project/src/main/java/concurrent_reservation_service/persistence/SnapshotReservationStore.java
+@@ -0,0 +1,37 @@
++package concurrent_reservation_service.persistence;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
++import concurrent_reservation_service.exception.PersistenceException;
++import concurrent_reservation_service.model.ReservationState;
++import java.nio.file.*;
++import java.io.IOException;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.stereotype.Repository;
++
++/** Single-process snapshot store. No migration from earlier assignment volumes. */
++@Repository
++public class SnapshotReservationStore implements ReservationStore {
++    private final Path file;
++    private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
++    public SnapshotReservationStore(@Value("${reservation.state-file:data/final-state.json}") String path) {
++        this.file = Path.of(path).toAbsolutePath();
++    }
++    public synchronized ReservationState loadState() {
++        if (Files.notExists(file)) return ReservationState.empty();
++        try { return mapper.readValue(file.toFile(), ReservationState.class); }
++        catch (IOException | RuntimeException ex) { throw new PersistenceException("Unable to load application state", ex); }
++    }
++    public synchronized void saveState(ReservationState state) {
++        Path temporary = null;
++        try {
++            Files.createDirectories(file.getParent());
++            temporary = Files.createTempFile(file.getParent(), ".final-state-", ".tmp");
++            mapper.writeValue(temporary.toFile(), state);
++            // Fail rather than perform an unsafe overwrite when atomic replacement is unsupported.
++            Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
++        } catch (IOException ex) { throw new PersistenceException("Unable to save application state", ex); }
++        finally {
++            if (temporary != null) try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
++        }
++    }
++}
+--- assignment-10/src/main/java/concurrent_reservation_service/notification/PromotionNotificationService.java
++++ final-project/src/main/java/concurrent_reservation_service/notification/PromotionNotificationService.java
+@@ -0,0 +1,24 @@
++package concurrent_reservation_service.notification;
++import concurrent_reservation_service.model.Reservation;
++import java.time.LocalDateTime;
++import java.util.*;
++import java.util.concurrent.CompletableFuture;
++import org.springframework.scheduling.annotation.Async;
++import org.springframework.stereotype.Service;
++@Service
++public class PromotionNotificationService {
++    private final Deque<Notice> notices = new ArrayDeque<>();
++    public record Notice(String reservationId, String slotId, String type, String thread, LocalDateTime processedAt) {}
++    @Async("taskExecutor")
++    public CompletableFuture<Notice> notifyPromotion(Reservation reservation) {
++        var notice = new Notice(reservation.id(), reservation.appointmentSlotId(),
++                "SIMULATED_PROMOTION_NOTICE", Thread.currentThread().getName(), LocalDateTime.now());
++        synchronized (notices) {
++            if (notices.size() == 100) notices.removeFirst();
++            notices.addLast(notice);
++        }
++        System.out.println("[PROMOTION NOTICE] reservation=" + notice.reservationId() + " thread=" + notice.thread());
++        return CompletableFuture.completedFuture(notice);
++    }
++    public List<Notice> recent() { synchronized (notices) { return List.copyOf(notices); } }
++}
+--- assignment-10/src/main/java/concurrent_reservation_service/controller/WaitlistController.java
++++ final-project/src/main/java/concurrent_reservation_service/controller/WaitlistController.java
+@@ -0,0 +1,22 @@
++package concurrent_reservation_service.controller;
++import concurrent_reservation_service.model.*;
++import concurrent_reservation_service.service.ReservationService;
++import concurrent_reservation_service.notification.PromotionNotificationService;
++import org.springframework.web.bind.annotation.*;
++import org.springframework.http.HttpStatus;
++import java.util.List;
++@RestController
++@RequestMapping("/api")
++public class WaitlistController {
++    private final ReservationService service;
++    private final PromotionNotificationService notices;
++    public WaitlistController(ReservationService service, PromotionNotificationService notices) { this.service=service; this.notices=notices; }
++    public record WaitRequest(String slotId, String customerName) {}
++    @PostMapping("/waitlist") @ResponseStatus(HttpStatus.CREATED)
++    public WaitlistEntry join(@RequestBody WaitRequest request) { return service.joinWaitlist(request.slotId(), request.customerName()); }
++    @GetMapping("/waitlist") public List<WaitlistEntry> list(@RequestParam String slotId) { return service.getWaitlist(slotId); }
++    @DeleteMapping("/waitlist/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
++    public void leave(@PathVariable String id) { service.leaveWaitlist(id); }
++    @GetMapping("/reservations") public List<Reservation> reservations() { return service.getAllReservations(); }
++    @GetMapping("/notifications") public List<PromotionNotificationService.Notice> notifications() { return notices.recent(); }
++}
+--- assignment-10/src/main/java/concurrent_reservation_service/security/ApiKeyFilter.java
++++ final-project/src/main/java/concurrent_reservation_service/security/ApiKeyFilter.java
+@@ -0,0 +1,34 @@
++package concurrent_reservation_service.security;
++import jakarta.servlet.*;
++import jakarta.servlet.http.*;
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++import java.util.Set;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.stereotype.Component;
++import org.springframework.web.filter.OncePerRequestFilter;
++/** Shared operator key for the local demonstration, not multi-user authorization. */
++@Component
++public class ApiKeyFilter extends OncePerRequestFilter {
++    private final byte[] expected;
++    private static final Set<String> PUBLIC = Set.of("/api/release", "/api/appointments", "/api/availability");
++    public ApiKeyFilter(@Value("${reservation.api-key:}") String key) {
++        if (key.length() < 24) throw new IllegalArgumentException("Configure RESERVATION_API_KEY with at least 24 characters");
++        expected=key.getBytes(StandardCharsets.UTF_8);
++    }
++    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
++            throws ServletException, IOException {
++        String path=request.getServletPath();
++        if (path.isEmpty()) path=request.getRequestURI().substring(request.getContextPath().length());
++        if (!path.startsWith("/api/") || (request.getMethod().equals("GET") && PUBLIC.contains(path))) {
++            chain.doFilter(request,response);return;
++        }
++        String received=request.getHeader("X-API-Key");
++        if (received == null || !MessageDigest.isEqual(expected,received.getBytes(StandardCharsets.UTF_8))) {
++            response.setStatus(401);response.setContentType("application/json");
++            response.getWriter().write("{\"error\":\"Valid API key required\"}");return;
++        }
++        chain.doFilter(request,response);
++    }
++}

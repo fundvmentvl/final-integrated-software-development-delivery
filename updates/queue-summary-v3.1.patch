@@ -1,0 +1,51 @@
+--- a/src/main/resources/application.properties
++++ b/src/main/resources/application.properties
+@@ -1,5 +1,5 @@
+ spring.application.name=final-reservation-service
+-app.release=3.0.0
++app.release=3.1.0
+ reservation.state-file=${RESERVATION_STATE_FILE:data/final-state.json}
+ reservation.tcp-enabled=false
+ server.port=8083
+--- a/src/main/java/concurrent_reservation_service/controller/WaitlistController.java
++++ b/src/main/java/concurrent_reservation_service/controller/WaitlistController.java
+@@ -15,6 +15,12 @@
+     @PostMapping("/waitlist") @ResponseStatus(HttpStatus.CREATED)
+     public WaitlistEntry join(@RequestBody WaitRequest request) { return service.joinWaitlist(request.slotId(), request.customerName()); }
+     @GetMapping("/waitlist") public List<WaitlistEntry> list(@RequestParam String slotId) { return service.getWaitlist(slotId); }
++    public record QueueSummary(String slotId, int queuedCount, String nextWaiterId) {}
++    @GetMapping("/waitlist/summary")
++    public QueueSummary summary(@RequestParam String slotId) {
++        var entries=service.getWaitlist(slotId);
++        return new QueueSummary(slotId, entries.size(), entries.isEmpty() ? null : entries.getFirst().id());
++    }
+     @DeleteMapping("/waitlist/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+     public void leave(@PathVariable String id) { service.leaveWaitlist(id); }
+     @GetMapping("/reservations") public List<Reservation> reservations() { return service.getAllReservations(); }
+--- /dev/null
++++ b/src/test/java/concurrent_reservation_service/controller/QueueSummaryTest.java
+@@ -0,0 +1,24 @@
++package concurrent_reservation_service.controller;
++import concurrent_reservation_service.audit.AsyncAuditService;
++import concurrent_reservation_service.model.ReservationState;
++import concurrent_reservation_service.notification.PromotionNotificationService;
++import concurrent_reservation_service.persistence.ReservationStore;
++import concurrent_reservation_service.service.ReservationService;
++import org.junit.jupiter.api.Test;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.mockito.Mockito.*;
++class QueueSummaryTest {
++    @Test void queueSummaryChangesAfterPromotionAndHandlesEmptyQueue() {
++        var store=mock(ReservationStore.class);when(store.loadState()).thenReturn(ReservationState.empty());
++        var notices=mock(PromotionNotificationService.class);
++        var service=new ReservationService(mock(AsyncAuditService.class),store,notices);
++        var controller=new WaitlistController(service,notices);
++        assertEquals(0,controller.summary("SLOT-001").queuedCount());assertNull(controller.summary("SLOT-001").nextWaiterId());
++        var booking=service.bookAppointment("SLOT-001","Owner");
++        var first=service.joinWaitlist("SLOT-001","First");var second=service.joinWaitlist("SLOT-001","Second");
++        assertEquals(2,controller.summary("SLOT-001").queuedCount());assertEquals(first.id(),controller.summary("SLOT-001").nextWaiterId());
++        service.cancelReservation(booking.id());
++        assertEquals(1,controller.summary("SLOT-001").queuedCount());assertEquals(second.id(),controller.summary("SLOT-001").nextWaiterId());
++        service.leaveWaitlist(second.id());assertNull(controller.summary("SLOT-001").nextWaiterId());
++    }
++}

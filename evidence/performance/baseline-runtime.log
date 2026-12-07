@@ -1,0 +1,22 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60.0
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.1)
+
+2026-12-06T18:51:40.166Z  INFO 1 --- [final-reservation-service] [           main] .ConcurrentReservationServiceApplication : Starting ConcurrentReservationServiceApplication v0.0.1-SNAPSHOT using Java 21.0.13.1 with PID 1 (/app/application.jar started by app in /app)
+2026-12-06T18:51:40.168Z  INFO 1 --- [final-reservation-service] [           main] .ConcurrentReservationServiceApplication : No active profile set, falling back to 1 default profile: "default"
+2026-12-06T18:51:41.553Z  INFO 1 --- [final-reservation-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)
+2026-12-06T18:51:41.562Z  INFO 1 --- [final-reservation-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-06T18:51:41.562Z  INFO 1 --- [final-reservation-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]
+2026-12-06T18:51:41.646Z  INFO 1 --- [final-reservation-service] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 1390 ms
+2026-12-06T18:51:43.042Z  INFO 1 --- [final-reservation-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'
+2026-12-06T18:51:43.049Z  INFO 1 --- [final-reservation-service] [           main] .ConcurrentReservationServiceApplication : Started ConcurrentReservationServiceApplication in 3.569 seconds (process running for 4.202)
+2026-12-06T18:51:45.416Z  INFO 1 --- [final-reservation-service] [0.0-8080-exec-2] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-06T18:51:45.416Z  INFO 1 --- [final-reservation-service] [0.0-8080-exec-2] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-06T18:51:45.418Z  INFO 1 --- [final-reservation-service] [0.0-8080-exec-2] o.s.web.servlet.DispatcherServlet        : Completed initialization in 2 ms

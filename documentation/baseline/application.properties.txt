@@ -1,0 +1,10 @@
+spring.application.name=final-reservation-service
+app.release=3.0.0
+reservation.state-file=${RESERVATION_STATE_FILE:data/final-state.json}
+reservation.tcp-enabled=false
+server.port=8083
+server.address=127.0.0.1
+server.error.include-message=never
+server.error.include-stacktrace=never
+reservation.api-key=${RESERVATION_API_KEY:}
+reservation.slot-count=${RESERVATION_SLOT_COUNT:4}

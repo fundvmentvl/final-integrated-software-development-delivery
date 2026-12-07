@@ -1,0 +1,1 @@
+container=5e873d7d0ecce1376dd39ef586fc2fb016b75677b39961d5d2b455ce4172903d image=sha256:7d69e224ed9a2e117ae1f7f5da52d14fa394d7e52f66815df99ff33b9de2a2bd ports={"8080/tcp":[{"HostIp":"127.0.0.1","HostPort":"8083"}]}
