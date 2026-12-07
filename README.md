@@ -93,9 +93,3 @@ The benchmark scripts refuse to overwrite existing phase summaries. For delibera
 Original screenshots: `evidence/screenshots/20261206`. Report figure mapping: `documentation/report-figure-index.txt`. Build/HTTP/workflow logs: `evidence/logs`. Selected extension and optimization diffs and the functional update patch preserve development evidence.
 
 Submit project resources and the consolidated report separately, plus the required screen recording with your voice narration. `documentation/recording-outline.txt` suggests what to demonstrate; the recording must reflect your understanding. Significant AI assistance covered design, implementation, tests, scripts and documentation; verification included source review, automated tests, live API checks, raw measurement and workflow execution. Credentials, runtime state, build output and caches are excluded from project resources.
-
-## Recorded technical demonstration
-
-A 12 minute 29 second screen recording was captured on December 6, 2026. Sampled visuals show the architecture, live waitlist operations and asynchronous notice, Java tests, availability optimization diff, performance comparison, and a successful automated build/deployment. The recording contains an active audio track; narration clarity and completeness should be checked during playback before submission.
-
-The video and consolidated Word report are separate submission artifacts, not Git resources. The video remains outside the repository. Speaking notes are in `documentation/narration-script.txt`, with commands in `documentation/recording-commands.txt`. Submit the recording directly through the course submission mechanism rather than expecting a repository link to include it.
